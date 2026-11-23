@@ -1,0 +1,30 @@
+<proton>
+    <data>
+        <datastore>
+            <log>
+                <!-- The defaults reserve 2 GB of log segment and 24 MB of index files per stream, which a test system does not need -->
+                <segment_size>67108864</segment_size>
+                <min_size_to_keep>67108864</min_size_to_keep>
+                <preallocate>false</preallocate>
+                <leader_epoch_index_log_preallocate>false</leader_epoch_index_log_preallocate>
+                <timestamp_index_log_preallocate>false</timestamp_index_log_preallocate>
+                <log_position_index_log_preallocate>false</log_position_index_log_preallocate>
+            </log>
+        </datastore>
+    </data>
+    <!-- Keep the server's own log file small: the default rotation allows up to 10 GB -->
+    <logger>
+        <level>warning</level>
+        <size>8M</size>
+        <count>3</count>
+    </logger>
+    <!-- The server's own query, trace and metric logs grow without bound and are not needed here -->
+    <query_log remove="remove"/>
+    <query_thread_log remove="remove"/>
+    <query_views_log remove="remove"/>
+    <trace_log remove="remove"/>
+    <part_log remove="remove"/>
+    <metric_log remove="remove"/>
+    <asynchronous_metric_log remove="remove"/>
+    <stream_metric_log remove="remove"/>
+</proton>

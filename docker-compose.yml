@@ -1,0 +1,80 @@
+name: dashtera-example-timeplus-trading
+
+services:
+  # Timeplus Proton server. Its data and logs live in size-capped memory-backed mounts, so it uses no disk and can never grow past about 1 GB.
+  # The generator refills everything after a restart.
+  timeplus:
+    image: ghcr.io/timeplus-io/proton:3.0.33
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3218:3218"
+    tmpfs:
+      - /var/lib/proton:size=900m,uid=101,gid=101,mode=0700
+      - /var/log/proton-server:size=64m,uid=101,gid=101,mode=0770
+    volumes:
+      - ./timeplus/logstore.xml:/etc/proton-server/config.d/logstore.xml:ro
+    mem_limit: 2g
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "proton-client", "--query", "SELECT 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Keeps the schema in place: creates the streams and views on the first start and again after Timeplus restarts empty.
+  timeplus-init:
+    image: ghcr.io/timeplus-io/proton:3.0.33
+    restart: unless-stopped
+    depends_on:
+      timeplus:
+        condition: service_healthy
+    volumes:
+      - ./timeplus/init.sql:/init.sql:ro
+      - ./timeplus/init.sh:/init.sh:ro
+    entrypoint: ["/bin/sh", "/init.sh"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "2"
+
+  # Simulated market: 11 instruments on 3 venues, with a calm, normal and volatile cycle every 12 minutes.
+  generator:
+    build: ./generator
+    restart: unless-stopped
+    depends_on:
+      timeplus-init:
+        condition: service_healthy
+    environment:
+      TIMEPLUS_URL: http://timeplus:3218
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "2"
+
+  # Dashtera gateway: connects out to Dashtera and starts the Timeplus connector as a local container
+  # on this compose network, where it reaches Timeplus at timeplus:3218.
+  gateway:
+    image: dashtera/gateway:latest
+    restart: unless-stopped
+    depends_on:
+      - timeplus
+    environment:
+      RUNTIME_NETWORK_MODE: dashtera-example-timeplus-trading
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./gateway/config:/app/config
+
+networks:
+  default:
+    name: dashtera-example-timeplus-trading
