@@ -2,6 +2,8 @@
 
 A Dashtera example: a simulated market of 11 instruments on 3 venues streams into Timeplus, which joins every trade to the quote in force, builds the candles and compares venues, all live in SQL. The dashboard shows which instruments are jumpy, the price with indicators, what trading costs by order size, and where two venues disagree. A volatile burst comes round every 12 minutes, so there is always something to watch.
 
+https://github.com/user-attachments/assets/190fded9-6752-48ef-a45a-8e861e634043
+
 This repository runs Timeplus, the market simulator and the Dashtera gateway on your own machine with Docker Compose. The gateway is already set up here: it connects your local Timeplus to [Dashtera](https://dashtera.com/), so you don't install anything else. Then build your own dashboard from it, like the one we built, shown above.
 
 ## Requirements
